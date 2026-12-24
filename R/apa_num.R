@@ -393,7 +393,22 @@ apa_num.tiny_labelled <-function(x, ...){
 #'
 #' @param x Numeric. The \emph{p} value(s) to report.
 #' @param digits Integer. The desired number of digits after the decimal point, passed on to \code{\link{formatC}}.
+#' @param alpha Numeric. Significance level that *p* values must not be rounded
+#'   to (or across). If necessary, digits are added to the affected *p* values.
+#'   The default is taken from the global option `getOption("papaja.alpha")`,
+#'   which is `0.05` unless changed. Use `NULL` to always print `digits` digits.
+#' @param max_digits Integer. The maximum number of digits to use when digits
+#'   are added because of `alpha`.
 #' @inheritParams apa_num.numeric
+#' @details
+#'   A *p* value close to `alpha` can look like `alpha` once it is rounded: with
+#'   three digits, both `0.0499` and `0.0501` become `.050`. Such *p* values are
+#'   printed with as many digits as it takes to tell them from `alpha`. If this
+#'   takes more than `max_digits` digits, they are printed with `digits` digits
+#'   and a message is given.
+#'
+#'   To use a different significance level throughout a document, including in
+#'   the output of [apa_print()], set `options(papaja.alpha = ...)`.
 #' @inherit apa_num return
 #' @seealso [apa_num()], [apa_df()]
 #' @examples
@@ -401,11 +416,29 @@ apa_num.tiny_labelled <-function(x, ...){
 #' apa_p(0.0005)
 #' apa_p(0.99999999)
 #' apa_p(c(.001, 0), add_equals = TRUE)
+#'
+#' # Digits are added to tell p values from alpha
+#' apa_p(c(0.0499, 0.05, 0.0501))
+#' apa_p(0.0049, digits = 2, alpha = 0.005)
+#' apa_p(0.0499, alpha = NULL)
 #' @export
 
-apa_p <- function(x, digits = 3L, na_string = "", add_equals = FALSE) {
+apa_p <- function(
+  x
+  , digits = 3L
+  , na_string = ""
+  , add_equals = FALSE
+  , alpha = getOption("papaja.alpha")
+  , max_digits = 15L
+) {
   validate(x, check_class = "numeric", check_range = c(0, 1), check_NA = FALSE)
   validate(digits, check_class = "numeric")
+
+  if(!is.null(alpha)) {
+    validate(alpha, check_class = "numeric", check_length = 1L, check_range = c(0, 1))
+    validate(max_digits, check_class = "numeric", check_length = 1L, check_integer = TRUE)
+    digits <- add_digits_near_alpha(x, digits = digits, alpha = alpha, max_digits = max_digits)
+  }
 
   apa_num(
     x
@@ -426,6 +459,48 @@ printp <- apa_p
 #' @export
 
 print_p <- apa_p
+
+
+#' Add Digits to P Values Close to Alpha
+#'
+#' Determines the number of digits required to print *p* values such that they
+#' are not rounded to (or across) `alpha`. *This function is not exported.*
+#'
+#' @inheritParams apa_p
+#' @return `digits`, if no *p* value needs additional digits. Otherwise a vector
+#'   with the number of digits for each *p* value.
+#' @keywords internal
+
+add_digits_near_alpha <- function(x, digits, alpha, max_digits) {
+  x <- as.numeric(x)
+  digits_x <- rep(digits, length.out = length(x))
+
+  # The rounding error, at most 0.5 * 10^-digits, has to be smaller than the
+  # distance to alpha; 1e-9 is for distances that are 0.5 * 10^-digits exactly
+  required_digits <- floor(log10(0.5 / abs(x - alpha)) + 1e-9) + 1
+
+  # "< .001" is on the correct side of alpha = .001 already
+  limit <- 1 / 10^digits_x
+  is_below_limit <- x < limit & limit <= alpha
+
+  add_digits <- !is.na(x) & x != alpha & required_digits > digits_x & !is_below_limit
+  too_close <- add_digits & required_digits > max_digits
+
+  if(any(too_close)) {
+    positions <- which(too_close)
+    message(
+      length(positions), " p value(s) differ from alpha = ", alpha, " but cannot be distinguished from it within "
+      , max_digits, " digits (position ", paste(utils::head(positions, 5L), collapse = ", ")
+      , if(length(positions) > 5L) ", ...", ")."
+    )
+  }
+
+  add_digits <- add_digits & !too_close
+  if(!any(add_digits)) return(digits)
+
+  digits_x[add_digits] <- required_digits[add_digits]
+  digits_x
+}
 
 
 #' Typeset Degrees of Freedom

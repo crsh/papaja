@@ -7,6 +7,7 @@
 
 ### Existing fucntions
 
+- `apa_p()` no longer rounds *p* values to, or across, the significance level. For example, `.0499` was printed as `.050` and is now printed as `.0499`. The new argument `alpha` sets the significance level; the default is taken from the new global option `papaja.alpha` (`0.05`), which is also used by `apa_print()`. Use `alpha = NULL` or `options(papaja.alpha = NULL)` to restore the previous behavior. See issue [#624](https://github.com/crsh/papaja/issues/624) (@peteti-avinash).
 - Fixed a bug that caused `apa_print.summary_emm()` to fail if formatting arguments such as `digits = 3L` were used. See issue [#618](https://github.com/crsh/papaja/issues/618).
 
 

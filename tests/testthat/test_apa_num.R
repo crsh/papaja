@@ -185,6 +185,72 @@ test_that(
 )
 
 test_that(
+  "P values close to alpha"
+  , {
+    # Not rounded to alpha
+    expect_identical(
+      apa_p(c(0.0499, 0.04996, 0.0496, 0.0501, 0.05))
+      , c(".0499", ".04996", ".0496", ".0501", ".050")
+    )
+    # Differences of exactly 0.0005 can be rounded either way
+    expect_identical(apa_p(c(0.0495, 0.0505)), c(".0495", ".0505"))
+    # Other p values are not affected
+    expect_identical(
+      apa_p(c(0, 0.0004, 0.049, 0.0494, 0.0506, 0.051, 1, NA))
+      , c("< .001", "< .001", ".049", ".049", ".051", ".051", "> .999", "")
+    )
+    expect_identical(apa_p(c(0.0499, 0.2), add_equals = TRUE), c("= .0499", "= .200"))
+    expect_identical(apa_p(c(0.054, 0.2), digits = 2), c(".054", ".20"))
+
+    # Labels are retained
+    pvals <- c(0.0499, 0.2)
+    variable_label(pvals) <- "$p$"
+    expect_identical(variable_label(apa_p(pvals)), "$p$")
+
+    # Other significance levels
+    expect_identical(apa_p(c(0.0499, 0.0051), alpha = 0.005), c(".050", ".0051"))
+    expect_identical(apa_p(c(0.0499, 0.0501), alpha = NULL), c(".050", ".050"))
+    expect_identical(apa_p(c(0.0007, 0.0012), alpha = 0.001), c("< .001", ".0012"))
+    expect_identical(apa_p(0.0007, alpha = 0.0005), ".0007")
+
+    # Limited number of digits
+    pvals <- c(0.05, 0.0499999999, 0.0500000001)
+    expect_message(
+      expect_identical(apa_p(pvals, max_digits = 6), c(".050", ".050", ".050"))
+      , "2 p value(s) differ from alpha = 0.05 but cannot be distinguished from it within 6 digits (position 2, 3)."
+      , fixed = TRUE
+    )
+    expect_silent(pvals <- apa_p(pvals))
+    expect_identical(pvals, c(".050", ".0499999999", ".0500000001"))
+
+    # Input validation
+    expect_error(apa_p(0.1, alpha = 2), "The parameter 'alpha' must be between 0 and 1.")
+    expect_error(apa_p(0.1, alpha = c(0.05, 0.01)), "The parameter 'alpha' must be of length 1.")
+    expect_error(apa_p(0.1, max_digits = 1.5), "The parameter 'max_digits' must be an integer.")
+  }
+)
+
+test_that(
+  "Global option papaja.alpha"
+  , {
+    old_options <- options(papaja.alpha = 0.005)
+    on.exit(options(old_options))
+    expect_identical(apa_p(c(0.0499, 0.0051)), c(".050", ".0051"))
+
+    options(papaja.alpha = NULL)
+    expect_identical(apa_p(c(0.0499, 0.0051)), c(".050", ".005"))
+    options(old_options)
+
+    # apa_print() uses the option, too
+    t_test <- t.test(extra ~ group, data = sleep)
+    t_test$p.value <- 0.0499
+    expect_match(apa_print(t_test)$statistic, "$p = .0499$", fixed = TRUE)
+    options(papaja.alpha = NULL)
+    expect_match(apa_print(t_test)$statistic, "$p = .050$", fixed = TRUE)
+  }
+)
+
+test_that(
   "Matrix and data.frame"
   , {
     pvals <- matrix(c(0.0001, 0.049, 0.1, 1, -0.3))
