@@ -6,11 +6,32 @@
 \alias{print_p}
 \title{Prepare Numeric Values for Printing as p value}
 \usage{
-apa_p(x, digits = 3L, na_string = "", add_equals = FALSE)
+apa_p(
+  x,
+  digits = 3L,
+  na_string = "",
+  add_equals = FALSE,
+  alpha = getOption("papaja.alpha"),
+  max_digits = 15L
+)
 
-printp(x, digits = 3L, na_string = "", add_equals = FALSE)
+printp(
+  x,
+  digits = 3L,
+  na_string = "",
+  add_equals = FALSE,
+  alpha = getOption("papaja.alpha"),
+  max_digits = 15L
+)
 
-print_p(x, digits = 3L, na_string = "", add_equals = FALSE)
+print_p(
+  x,
+  digits = 3L,
+  na_string = "",
+  add_equals = FALSE,
+  alpha = getOption("papaja.alpha"),
+  max_digits = 15L
+)
 }
 \arguments{
 \item{x}{Numeric. The \emph{p} value(s) to report.}
@@ -21,6 +42,14 @@ print_p(x, digits = 3L, na_string = "", add_equals = FALSE)
 
 \item{add_equals}{Logical. Indicates if the output string should be
 prepended with an \code{=}.}
+
+\item{alpha}{Numeric. Significance level that \emph{p} values must not be rounded
+to (or across). If necessary, digits are added to the affected \emph{p} values.
+The default is taken from the global option \code{getOption("papaja.alpha")},
+which is \code{0.05} unless changed. Use \code{NULL} to always print \code{digits} digits.}
+
+\item{max_digits}{Integer. The maximum number of digits to use when digits
+are added because of \code{alpha}.}
 }
 \value{
 An object of the same class as \code{x} with all numeric values converted
@@ -29,11 +58,26 @@ to character.
 \description{
 Convenience wrapper for \code{\link{apa_num}} to print \emph{p} values.
 }
+\details{
+A \emph{p} value close to \code{alpha} can look like \code{alpha} once it is rounded: with
+three digits, both \code{0.0499} and \code{0.0501} become \code{.050}. Such \emph{p} values are
+printed with as many digits as it takes to tell them from \code{alpha}. If this
+takes more than \code{max_digits} digits, they are printed with \code{digits} digits
+and a message is given.
+
+To use a different significance level throughout a document, including in
+the output of \code{\link[=apa_print]{apa_print()}}, set \code{options(papaja.alpha = ...)}.
+}
 \examples{
 apa_p(0.05)
 apa_p(0.0005)
 apa_p(0.99999999)
 apa_p(c(.001, 0), add_equals = TRUE)
+
+# Digits are added to tell p values from alpha
+apa_p(c(0.0499, 0.05, 0.0501))
+apa_p(0.0049, digits = 2, alpha = 0.005)
+apa_p(0.0499, alpha = NULL)
 }
 \seealso{
 \code{\link[=apa_num]{apa_num()}}, \code{\link[=apa_df]{apa_df()}}

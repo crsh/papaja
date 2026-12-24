@@ -10,6 +10,7 @@
     # papaja.language = lang
     papaja.terms = localize(lang)
     , papaja.na_string = "NA"
+    , papaja.alpha = 0.05
     , papaja.plot_colors = "greyscale"
     , papaja.mse = !package_available("effectsize")
     , papaja.sphericity_correction = "GG"
